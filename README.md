@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/square.png" width="112" alt="">
+  <img src="docs/muse.png" width="112" alt="">
 </p>
 
-<h1 align="center">Square</h1
+<h1 align="center">Muse</h1>
 
 <p align="center">
   An unofficial Android music client for Spotify Premium and YouTube Music,
@@ -10,10 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lelonio/Square/releases/latest"><img src="https://img.shields.io/github/v/release/Lelonio/Square?label=release" alt="Latest release"></a>
-  <a href="https://github.com/Lelonio/Square/releases"><img src="https://img.shields.io/github/downloads/Lelonio/Square/total" alt="Downloads"></a>
+  Made by [C1BENK](https://github.com/C1BENK)
+</p>
+
+<p align="center">
+  <a href="https://github.com/C1BENK/Muse/releases/latest"><img src="https://img.shields.io/github/v/release/C1BENK/Muse?label=release" alt="Latest release"></a>
+  <a href="https://github.com/C1BENK/Muse/releases"><img src="https://img.shields.io/github/downloads/C1BENK/Muse/total" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lelonio/Square" alt="Licence"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/C1BENK/Muse" alt="Licence"></a>
 </p>
 
 <p align="center">
@@ -83,14 +87,14 @@
 
 ### Spotify extras
 
-- A **Connect** device: send playback to Square from any other device, and
+- A **Connect** device: send playback to Muse from any other device, and
   control your other devices from it.
 - What your friends are listening to.
 - Similar playlists at the end of each playlist.
 - Song credits: performers, writers and producers.
 - What you play is saved to your listening history, as it would be anywhere
   else you listen.
-- Spotify links can open straight in Square.
+- Spotify links can open straight in Muse.
 
 ### Android Auto
 
@@ -107,14 +111,14 @@
 
 ## Download
 
-[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=square)
+[![Get it on Orion Store](https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png)](https://rookieenough.github.io/Orion-Data/redirect.html?id=muse)
 
 Or
 
-Download the APK from the [latest release](https://github.com/Lelonio/Square/releases/latest)
-and install it. Square needs Android 8.0 or later.
+Download the APK from the [latest release](https://github.com/C1BENK/Muse/releases/latest)
+and install it. Muse needs Android 8.0 or later.
 
-Square updates itself: it checks for new releases and installs them from the
+Muse updates itself: it checks for new releases and installs them from the
 settings. It is not on the Play Store and cannot be; see the
 [disclaimer](#disclaimer).
 
@@ -126,7 +130,7 @@ the interface is noticeably slower. To do it straight away, open the app once
 and give it a few seconds, then run this with the phone connected:
 
 ```bash
-adb shell cmd package compile -m speed-profile -f dev.lelonio.square
+adb shell cmd package compile -m speed-profile -f dev.c1benk.muse
 ```
 
 Run before the app has been opened, the command finds nothing to compile.
@@ -135,7 +139,7 @@ Run before the app has been opened, the command finds nothing to compile.
 
 ## First launch
 
-Square first asks where the music should come from. You can change it later in
+Muse first asks where the music should come from. You can change it later in
 the settings.
 
 - **YouTube Music** plays straight away. Signing in with Google, from the
@@ -148,9 +152,9 @@ the settings.
 
 ## FAQ
 
-**Square does not appear in Android Auto.**
+**Muse does not appear in Android Auto.**
 Android Auto only lists apps installed from the Play Store. Turn on "Unknown
-sources" in Android Auto's developer settings and Square shows up.
+sources" in Android Auto's developer settings and Muse shows up.
 
 **Can I use a free Spotify account?**
 No. A free account can sign in, but Spotify only streams to a client like this
@@ -162,8 +166,8 @@ latest release, which is usually where the fix is.
 
 ## Disclaimer
 
-Square is not affiliated with, endorsed by or connected to Spotify or Google.
-Both sources are used on terms they do not offer: Square re-implements
+Muse is not affiliated with, endorsed by or connected to Spotify or Google.
+Both sources are used on terms they do not offer: Muse re-implements
 Spotify's protocol, which Spotify's Terms of Service forbid, and reads YouTube
 Music through the private endpoints its own web client uses. It cannot be
 published on the Play Store, and you use it at your own risk. There is no
@@ -171,17 +175,17 @@ warranty of any kind; see the licence.
 
 ## Help and feedback
 
-- **Telegram community**: [join Square | Community](https://t.me/+-XDmbFwz7uBkMjc0) for questions, feedback, bug reports and feature requests.
-- **Release announcements**: [Square | Official](https://t.me/SquareAppOfficial) automatically shares new APKs and release notes from GitHub.
-- **Questions** (how something works, how to set it up): [Discussions, Q&A](https://github.com/Lelonio/Square/discussions/categories/q-a)
-- **Ideas and requests**: [Discussions, Ideas](https://github.com/Lelonio/Square/discussions/categories/ideas)
-- **Something broken**: [open an issue](https://github.com/Lelonio/Square/issues/new/choose). If the app closed or froze, attach a report from Settings → About → Save a report.
+- **Telegram community**: [join Muse | Community](https://t.me/+-XDmbFwz7uBkMjc0) for questions, feedback, bug reports and feature requests.
+- **Release announcements**: [Muse | Official](https://t.me/MuseAppOfficial) automatically shares new APKs and release notes from GitHub.
+- **Questions** (how something works, how to set it up): [Discussions, Q&A](https://github.com/C1BENK/Muse/discussions/categories/q-a)
+- **Ideas and requests**: [Discussions, Ideas](https://github.com/C1BENK/Muse/discussions/categories/ideas)
+- **Something broken**: [open an issue](https://github.com/C1BENK/Muse/issues/new/choose). If the app closed or froze, attach a report from Settings → About → Save a report.
 
 The same two links are in the app, under Settings → About.
 
 ## Support
 
-Square is free and has no ads. If it is useful to you, you can support its
+Muse is free and has no ads. If it is useful to you, you can support its
 development on [Ko-fi](https://ko-fi.com/lelonio).
 
 ## Credits
@@ -194,7 +198,7 @@ development on [Ko-fi](https://ko-fi.com/lelonio).
 | [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) | GPL-3.0 | Anonymous YouTube Music search and stream URLs. |
 | [lossless.wtf](https://lossless.wtf) | n/a | Synced lyrics timed to the word, asked first on both sources. |
 | [LrcLib](https://lrclib.net) | n/a | Synced lyrics for the YouTube Music source, over its open API. |
-| [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) | AGPL-3.0 | The lyrics animation, ported to Compose by [@donutnotnut](https://github.com/donutnotnut) in [#50](https://github.com/Lelonio/Square/discussions/50). |
+| [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) | AGPL-3.0 | The lyrics animation, ported to Compose by [@donutnotnut](https://github.com/donutnotnut) in [#50](https://github.com/C1BENK/Muse/discussions/50). |
 | [Bungee](https://github.com/kupix/bungee) | MPL-2.0 | Time stretching, fetched at build time. |
 | [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) | Apache-2.0 | The glass material; the catalog components are copied with their notice. |
 | [Phosphor Icons](https://phosphoricons.com) | MIT | Every icon in the app. |
@@ -212,6 +216,6 @@ in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 The lyrics view,
-[`LyricsView.kt`](app/src/main/java/dev/lelonio/square/ui/player/LyricsView.kt),
+[`LyricsView.kt`](app/src/main/java/com/c1benk/muse/ui/player/LyricsView.kt),
 is ported from Spicy Lyrics and stays under AGPL-3.0, combined with the rest as
 section 13 of both licences allows.
