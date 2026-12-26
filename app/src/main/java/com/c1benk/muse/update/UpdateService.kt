@@ -53,6 +53,7 @@ class UpdateService : Service() {
             updater.fetchAndInstall(url, version, bytes) { progress ->
                 notify(version, progress)
             }
+            running = false
             stopSelf()
         }
         return START_NOT_STICKY

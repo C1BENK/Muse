@@ -308,6 +308,8 @@
     <string name="check_for_updates">Check for updates</string>
     <string name="update_none">Up to date</string>
     <string name="update_now">Update</string>
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_body">Version %1$s is available. Update to keep using Muse.</string>
     <string name="update_channel">App updates</string>
     <string name="update_needs_permission">Allow installing — tap</string>
     <string name="update_failed">Not now — tap to retry</string>

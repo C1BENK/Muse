@@ -84,14 +84,16 @@ class Updater(context: Context) {
      * a copy nobody is publishing to.
      */
     suspend fun check(repo: String? = null) {
+        if (_state.value is State.Downloading) return
         _state.value = State.Checking
-        val channel = repo?.takeIf { it.isNotBlank() } ?: DEFAULT_REPO
+        val channel = DEFAULT_REPO
         val release = withContext(Dispatchers.IO) {
             runCatching { latestRelease(channel) }.getOrNull()
         }
         _state.value = when {
             release != null && isNewer(release.version, BuildConfig.VERSION_NAME) ->
                 State.Available(release.version, release.url, release.bytes, release.notes)
+                    .also { ForcedUpdate.require(app, it) }
             else -> State.UpToDate
         }
     }
@@ -293,6 +295,10 @@ class Updater(context: Context) {
     fun permissionIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
             .setData(Uri.parse("package:${app.packageName}"))
+
+    fun installFailed(reason: String) {
+        _state.value = State.Failed(reason)
+    }
 
     fun dismiss() {
         _state.value = State.Idle

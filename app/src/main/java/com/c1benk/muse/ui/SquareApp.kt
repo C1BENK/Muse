@@ -3998,7 +3998,6 @@ fun SquareApp(
                 // Here rather than at the top of the app: a sheet made of
                 // glass has to be drawn where there is a layer to refract, and
                 // this is the layer the other sheets use.
-                UpdatePrompt(overlayBackdrop, onOpenChange = { updateOpen = it })
 
                 AddToPlaylistSheet(
                     state = addToPlaylist,
@@ -4377,100 +4376,7 @@ private fun Player.cycleRepeatMode() {
  * pre-shuffle one, so the permutation has to be applied to find the track that
  * was actually playing.
  */
-/**
- * Asks GitHub for a newer release when the app opens, and says so if there is one.
- *
- * This used to be a button in the settings and nothing else, on the grounds
- * that the check is a request made for the app's benefit rather than the
- * user's. The trouble with that is who it leaves behind: an app no store can
- * reach, whose owner never opens the settings, stays on the version it was
- * installed with forever, security fixes and all. So it runs on its own now,
- * with the cost kept small: at most one request every six hours, and one
- * dialog per release, ever.
- *
- * Everything that can go wrong is silence. The check is not something the user
- * asked for, so a failure is not something to tell them about.
- */
-@Composable
-private fun UpdatePrompt(
-    backdrop: com.c1benk.muse.ui.glass.backdrop.Backdrop,
-    onOpenChange: (Boolean) -> Unit,
-) {
-    val context = LocalContext.current
-    val updater = remember(context) {
-        (context.applicationContext as com.c1benk.muse.SquareApplication).updater
-    }
-    val prefs = remember(context) { com.c1benk.muse.data.PreferencesStore(context) }
-    val scope = rememberCoroutineScope()
-    val state by updater.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        val now = System.currentTimeMillis()
-        if (now - prefs.lastUpdateCheck() < UPDATE_CHECK_INTERVAL_MS) return@LaunchedEffect
-        // Recorded before the call rather than after it: a phone with no
-        // network would otherwise ask again at every launch, which is the one
-        // shape of this that would be a nuisance.
-        prefs.setLastUpdateCheck(now)
-        runCatching { updater.check(prefs.updateRepo()) }
-    }
-
-    // Held while the download runs: the state moves on from Available the
-    // moment the fetch starts, and the sheet has to stay to show it happening.
-    var offered by remember { mutableStateOf<Updater.State.Available?>(null) }
-    var dismissed by remember { mutableStateOf(false) }
-    (state as? Updater.State.Available)?.let { found ->
-        // Already offered, and turned down. The version is remembered rather
-        // than a flag, so the next release is news again.
-        if (found.version != prefs.skippedUpdate()) offered = found
-    }
-    val available = offered ?: return
-
-    // Held across the trip to the system settings, so granting the permission
-    // continues the install instead of dropping it.
-    var pending by remember { mutableStateOf<Updater.State.Available?>(null) }
-    val permission = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) {
-        val update = pending ?: return@rememberLauncherForActivityResult
-        pending = null
-        if (updater.canInstall()) updater.install(update)
-    }
-
-    val downloading = state is Updater.State.Downloading
-    val installing = state is Updater.State.Installing
-
-    // What the layer below is recorded for; see [sheetsOpen].
-    val showing = !dismissed && !installing
-    LaunchedEffect(showing) { onOpenChange(showing) }
-    DisposableEffect(Unit) { onDispose { onOpenChange(false) } }
-
-    UpdateSheet(
-        version = available.version,
-        size = available.bytes.takeIf { it > 0 }?.let { "%.1f MB".format(it / 1_000_000.0) },
-        notes = available.notes,
-        progress = (state as? Updater.State.Downloading)?.progress,
-        downloading = downloading,
-        onInstall = {
-            if (updater.canInstall()) {
-                updater.install(available)
-            } else {
-                pending = available
-                permission.launch(updater.permissionIntent())
-            }
-        },
-        onDismiss = {
-            prefs.setSkippedUpdate(available.version)
-            dismissed = true
-        },
-        backdrop = backdrop,
-        // Gone once the system installer has it: what happens next is Android's
-        // dialog, and two things asking about the same install is one too many.
-        visible = showing,
-    )
-}
-
-/** At most one check every six hours, however often the app is opened. */
-private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
 private fun savedPlaybackSeed(context: android.content.Context): PlaybackState? {
     val saved = com.c1benk.muse.data.PlaybackStore(context).load() ?: return null

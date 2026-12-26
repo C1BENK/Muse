@@ -117,6 +117,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Every time the app comes to the front, and hourly while it stays there.
+                while (true) {
+                    (application as com.c1benk.muse.SquareApplication).updater.check()
+                    kotlinx.coroutines.delay(60 * 60 * 1000L)
+                }
+            }
+        }
+
         setContent {
             com.c1benk.muse.ui.theme.ChosenTheme {
                 // The opening moment, over the app rather than in front of it:
@@ -134,6 +144,7 @@ class MainActivity : ComponentActivity() {
                         openPlayer = openPlayer,
                         link = link,
                     )
+                    com.c1benk.muse.update.ForcedUpdateGate()
                     AnimatedVisibility(
                         visible = !splashDone,
                         exit = fadeOut(tween(450)),

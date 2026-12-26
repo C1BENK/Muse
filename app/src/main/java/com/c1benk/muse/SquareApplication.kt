@@ -32,6 +32,7 @@ class SquareApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        com.c1benk.muse.update.ForcedUpdate.init(this)
         // First, so a crash anywhere below is written down; see Report.
         com.c1benk.muse.diagnostics.Report.install(this)
         // Temporary, dev builds only; see WidevineProbe.

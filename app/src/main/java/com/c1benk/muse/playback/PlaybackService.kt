@@ -141,6 +141,14 @@ class PlaybackService : MediaLibraryService() {
     private var lastAutoplayTrackUri: String? = null
 
     private val buttonsListener = object : androidx.media3.common.Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady && com.c1benk.muse.update.ForcedUpdate.locked) player.pause()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying && com.c1benk.muse.update.ForcedUpdate.locked) player.pause()
+        }
+
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = redrawButtons()
 
         override fun onRepeatModeChanged(repeatMode: Int) = redrawButtons()
@@ -417,6 +425,13 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             container.likedStore.likedTracks.collect {
                 redrawButtons()
+            }
+        }
+
+        // Music already playing stops the moment an update becomes required.
+        scope.launch {
+            com.c1benk.muse.update.ForcedUpdate.required.collect {
+                if (it != null) player.pause()
             }
         }
 

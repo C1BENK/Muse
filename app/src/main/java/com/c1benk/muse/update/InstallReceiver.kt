@@ -36,6 +36,8 @@ class InstallReceiver : BroadcastReceiver() {
                 // user typed.
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 android.util.Log.w(TAG, "install did not complete: $message")
+                (context.applicationContext as com.c1benk.muse.SquareApplication)
+                    .updater.installFailed(message ?: "install")
             }
         }
     }
