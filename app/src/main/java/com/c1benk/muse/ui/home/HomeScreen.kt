@@ -169,6 +169,9 @@ fun HomeScreen(
     onLoadMoreYouTube: () -> Unit = {},
     /** Whether a Google account is signed in; the page suggests one otherwise. */
     youtubeSignedIn: Boolean = true,
+    /** The app account's name and picture when YouTube has no session of its own. */
+    youtubeFallbackName: String? = null,
+    youtubeFallbackAvatarUrl: String? = null,
     onYouTubeSignIn: () -> Unit = {},
     /** Signed out of Spotify: play from the other source instead. */
     onUseYouTube: () -> Unit = {},
@@ -199,9 +202,14 @@ fun HomeScreen(
             recent = recent,
             // Nobody's name while signed out: the library's answer outlived a
             // sign-out, and the header went on naming an account the app was
-            // no longer in.
-            accountName = (state as? MainViewModel.UiState.Ready)?.displayName.orEmpty()
-                .takeIf { youtubeSignedIn }.orEmpty(),
+            // no longer in. With no YouTube session the app's own account, if
+            // there is one, still says whose header this is.
+            accountName = if (youtubeSignedIn) {
+                (state as? MainViewModel.UiState.Ready)?.displayName.orEmpty()
+            } else {
+                youtubeFallbackName.orEmpty()
+            },
+            avatarUrl = if (youtubeSignedIn) null else youtubeFallbackAvatarUrl,
             backdrop = backdrop,
             onPlayRecent = onPlayRecent,
             onPlayTrending = onPlayTrending,
@@ -1288,6 +1296,7 @@ private fun YouTubeHome(
     home: MainViewModel.YouTubeHomeState,
     recent: List<CatalogTrack>,
     accountName: String,
+    avatarUrl: String?,
     backdrop: Backdrop,
     onPlayRecent: (List<CatalogTrack>, Int) -> Unit,
     onPlayTrending: (List<CatalogTrack>, Int) -> Unit,
@@ -1320,6 +1329,7 @@ private fun YouTubeHome(
             // and signing in is done from there.
             YouTubeHeader(
                 accountName = accountName,
+                avatarUrl = avatarUrl,
                 topPadding = contentPadding.calculateTopPadding(),
                 backdrop = backdrop,
                 // Nothing scrolls under it here, so it stays as it opens.
@@ -1345,6 +1355,7 @@ private fun YouTubeHome(
     Column(Modifier.fillMaxSize()) {
         YouTubeHeader(
             accountName = accountName,
+            avatarUrl = avatarUrl,
             topPadding = contentPadding.calculateTopPadding(),
             backdrop = backdrop,
             collapse = { collapse },
@@ -1571,6 +1582,7 @@ fun SourceRowsPage(
 @Composable
 private fun YouTubeHeader(
     accountName: String,
+    avatarUrl: String?,
     topPadding: Dp,
     backdrop: Backdrop,
     collapse: () -> Float,
@@ -1580,7 +1592,7 @@ private fun YouTubeHeader(
     Header(
         modifier = modifier,
         name = accountName,
-        avatarUrl = null,
+        avatarUrl = avatarUrl,
         collapse = collapse,
         highlighted = Feed.entries.first(),
         backdrop = backdrop,

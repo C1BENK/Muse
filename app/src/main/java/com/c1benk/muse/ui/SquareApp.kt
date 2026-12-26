@@ -776,6 +776,25 @@ fun SquareApp(
     val trackOrders by viewModel.trackOrders.collectAsStateWithLifecycle()
     val onboarded by viewModel.onboarded.collectAsStateWithLifecycle()
 
+    // The app account (Google or phone number), kept reactive so the Settings
+    // account page and the Home header follow sign-in and sign-out at once.
+    var appUser by remember { mutableStateOf<com.google.firebase.auth.FirebaseUser?>(null) }
+    DisposableEffect(Unit) {
+        val auth = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance() }.getOrNull()
+        val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
+            appUser = it.currentUser
+        }
+        auth?.addAuthStateListener(listener)
+        appUser = auth?.currentUser
+        onDispose { auth?.removeAuthStateListener(listener) }
+    }
+    val appUserName = appUser?.let {
+        it.displayName?.takeIf(String::isNotBlank)
+            ?: it.email?.takeIf(String::isNotBlank)
+            ?: it.phoneNumber?.takeIf(String::isNotBlank)
+    }
+    val appUserAvatar = appUser?.photoUrl?.toString()
+
     // Asked for again from the settings, after it has already been finished.
     var showTutorial by remember { mutableStateOf(false) }
 
@@ -1791,6 +1810,8 @@ fun SquareApp(
                                 onLoadMoreYouTube = viewModel::loadMoreYouTubeHome,
                                 streakDays = streakDays,
                                 youtubeSignedIn = youtubeAccountName != null,
+                                youtubeFallbackName = appUserName,
+                                youtubeFallbackAvatarUrl = appUserAvatar,
                                 onYouTubeSignIn = pickGoogleAccount,
                                 onSwitchSource = {
                                     preferences.setBackend(
@@ -2061,10 +2082,17 @@ fun SquareApp(
                                 contentPadding = settingsPadding,
                                 backdrop = artBackdrop,
                                 deviceName = android.os.Build.MODEL ?: "Android",
+                                appUser = appUser,
                                 onClientIdChange = viewModel::onWebApiClientIdChange,
                                 onConnectWebApi = viewModel::connectWebApi,
                                 onDisconnectWebApi = viewModel::disconnectWebApi,
-                                onLogOut = viewModel::logOut,
+                                onLogOut = {
+                                    viewModel.logOut()
+                                    viewModel.setOnboarded(false)
+                                    showTutorial = false
+                                    googleEmail = null
+                                    navController.popBackStack(Routes.HOME, inclusive = false)
+                                },
                                 onShowTutorial = { showTutorial = true },
                                 language = language,
                                 onLanguage = setLanguage,
@@ -4040,14 +4068,12 @@ fun SquareApp(
                 // is nothing underneath worth reaching.
                 if (showTutorial || !onboarded) {
                     LoginScreen(
-                        onGoogleWebSignIn = pickGoogleAccount,
                         onFinish = {
                             showTutorial = false
                             viewModel.setOnboarded(true)
                         },
-                        onGoogleSignedIn = { email -> 
+                        onGoogleSignedIn = { email ->
                             googleEmail = email
-                            showYouTubeLogin = true
                         },
                         language = language,
                         onLanguage = setLanguage,

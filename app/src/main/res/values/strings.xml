@@ -168,6 +168,7 @@
     <!-- Settings -->
     <string name="account">Account</string>
     <string name="not_connected">Not connected</string>
+    <string name="signed_in">Signed in</string>
     <string name="log_in_to_resume">Log in to carry on</string>
     <string name="connect_device">Connect device</string>
     <string name="web_api">Web API</string>

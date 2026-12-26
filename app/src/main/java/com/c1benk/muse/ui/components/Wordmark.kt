@@ -1,10 +1,10 @@
 package com.c1benk.muse.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -186,24 +187,19 @@ fun AppPlate(
 }
 
 /**
- * The app's mark with no plate under it.
+ * The app's mark, as the launcher draws it.
  *
- * The launcher icon is a tile: artwork on a coloured square, because that is
- * what a launcher draws. On a page of the app itself there is nothing for a
- * tile to sit on — it reads as a sticker of the icon rather than as the app's
- * own mark — so what is used is the wave alone, in the page's ink.
- *
- * Drawn from the same file the launcher art came from — see
- * `app/icon-src/wave-square.svg` — rather than from the stroked approximation
- * the themed launcher icon carries, which was a redrawing of it by hand and
- * showed at this size.
+ * The same artwork rather than a monochrome redrawing: in the login card, the
+ * splash and the home header it is the icon the user tapped to get here, so
+ * the two stay recognisably one app. No tint over it: the artwork carries its
+ * own colour and dark plate.
  */
 @Composable
-fun AppGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Ink) {
-    Icon(
-        painter = painterResource(R.drawable.ic_app_mark),
+fun AppGlyph(size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.ic_app_icon),
         contentDescription = null,
-        tint = tint,
+        contentScale = ContentScale.Fit,
         modifier = modifier.size(size),
     )
 }

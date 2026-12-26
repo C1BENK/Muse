@@ -145,6 +145,8 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     backdrop: Backdrop,
     deviceName: String,
+    /** The app account, observed by the app shell so this page follows sign-in. */
+    appUser: com.google.firebase.auth.FirebaseUser? = null,
     onClientIdChange: (String) -> Unit,
     onConnectWebApi: () -> Unit,
     onDisconnectWebApi: () -> Unit,
@@ -177,6 +179,42 @@ fun SettingsScreen(
     // Spotify through the official SDK, which mixes its own audio: none of the
     // engine's crossfade, bitrate, effects or downloads reach it.
     val sdkPlayback by com.c1benk.muse.playback.websdk.WebSdkRecovery.inUse.collectAsStateWithLifecycle()
+
+    // One identity for the index card, the account page and the log-out row,
+    // whatever the listener signed in with: a Spotify session, the app's own
+    // Google/phone account, or the YouTube web session.
+    val youtubeName by remember(app) { app.youtubeAccount.accountName }.collectAsStateWithLifecycle()
+    val appName = appUser?.let {
+        it.displayName?.takeIf(String::isNotBlank)
+            ?: it.email?.takeIf(String::isNotBlank)
+            ?: it.phoneNumber?.takeIf(String::isNotBlank)
+    }
+    val appDetail = appUser?.let { user ->
+        when {
+            !user.email.isNullOrBlank() -> user.email
+            !user.phoneNumber.isNullOrBlank() -> user.phoneNumber
+            else -> null
+        }
+    }
+    val spotifyProfile = showSpotify && ready != null
+    val profileName: String? = when {
+        spotifyProfile -> ready?.displayName
+        appUser != null -> appName ?: stringResource(R.string.account)
+        !showSpotify -> youtubeName
+        else -> null
+    }
+    val profileDetail: String? = when {
+        spotifyProfile -> stringResource(R.string.playlist_count, ready?.playlists?.size ?: 0)
+        appUser != null -> appDetail?.takeIf { it != profileName } ?: stringResource(R.string.signed_in)
+        !showSpotify && youtubeName != null -> stringResource(R.string.youtube_account)
+        else -> null
+    }
+    val profileAvatar: String? = when {
+        spotifyProfile -> ready?.avatarUrl
+        appUser != null -> appUser?.photoUrl?.toString()
+        else -> null
+    }
+    val signedIn = profileName != null
 
     /**
      * Which page is open, or null for the list of them.
@@ -307,38 +345,20 @@ fun SettingsScreen(
         item("top") { heading(shown) }
 
         if (shown == null) item("pages") {
-            // On YouTube Music, the Google account says who this is. The
-            // library's own answer outlived a sign-out: the card went on
-            // showing a name, a picture and a count of playlists for an account
-            // the app was no longer signed in to.
-            val youtubeName by app.youtubeAccount.accountName.collectAsStateWithLifecycle()
-            val activeBackend by app.preferences.backend.collectAsStateWithLifecycle()
-            val signedOutOfYouTube = activeBackend == BackendId.YOUTUBE_MUSIC && youtubeName == null
-            //App account from the initial login page (Google or phone number)
-            val appUser = runCatching {
-                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-            }.getOrNull()
-            val appName = appUser?.let {
-                it.displayName?.takeIf(String::isNotBlank)
-                    ?: it.email?.takeIf(String::isNotBlank)
-                    ?: it.phoneNumber
-            }
             SettingsIndex(
-                name = if (signedOutOfYouTube) appName else ready?.displayName,
-                note = when {
-                    signedOutOfYouTube && appUser != null -> appUser.email.orEmpty()
-                    signedOutOfYouTube -> stringResource(R.string.youtube_sign_in)
-                    ready != null -> stringResource(R.string.playlist_count, ready.playlists.size)
-                    else -> stringResource(R.string.log_in_to_resume)
-                },
-                avatarUrl = if (signedOutOfYouTube) appUser?.photoUrl?.toString() else ready?.avatarUrl,
+                name = profileName,
+                note = profileDetail ?: stringResource(
+                    if (showSpotify || appUser != null) R.string.log_in_to_resume
+                    else R.string.youtube_sign_in,
+                ),
+                avatarUrl = profileAvatar,
             ) { goTo(it) }
         }
 
         // Who this is, before anything that can be done about it. Nothing else
         // on the page is worth as much room: the picture and the name answer
         // the question people open this page with.
-        if (shown == SettingsPage.Account && showSpotify) item("account") {
+        if (shown == SettingsPage.Account && (showSpotify || profileName != null)) item("account") {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -347,8 +367,8 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 com.c1benk.muse.ui.components.ProfilePicture(
-                    url = ready?.avatarUrl,
-                    name = ready?.displayName,
+                    url = profileAvatar,
+                    name = profileName,
                     size = 96.dp,
                     modifier = Modifier
                         .size(96.dp)
@@ -356,24 +376,24 @@ fun SettingsScreen(
                     decodeSize = 96.dp,
                 )
                 Text(
-                    ready?.displayName ?: stringResource(R.string.not_connected),
+                    profileName ?: stringResource(R.string.not_connected),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (ready != null) {
-                        stringResource(R.string.playlist_count, ready.playlists.size)
-                    } else {
-                        stringResource(R.string.log_in_to_resume)
-                    },
+                    profileDetail ?: stringResource(
+                        if (showSpotify) R.string.log_in_to_resume else R.string.youtube_sign_in,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkDim,
                 )
             }
-            Section(null) {
-                InfoRow(stringResource(R.string.connect_device), deviceName, icon = PhosphorIcons.Regular.DeviceMobile)
+            if (showSpotify) {
+                Section(null) {
+                    InfoRow(stringResource(R.string.connect_device), deviceName, icon = PhosphorIcons.Regular.DeviceMobile)
+                }
             }
         }
 
@@ -1014,10 +1034,9 @@ fun SettingsScreen(
 
         if (shown == SettingsPage.About && "permissions" in openGroups) groupEnd(Group.PERMISSIONS)
 
-        // Spotify's sign-out, so only while Spotify is the source. On YouTube
-        // Music the account section above has its own, and this one signed the
-        // app out of Spotify from a page about a Google account.
-        if (ready != null && shown == SettingsPage.Account && showSpotify) {
+        // Signing out of the app, whatever the account was: the login page
+        // opens again and the next account starts clean.
+        if (shown == SettingsPage.Account && signedIn) {
             item("logout") {
                 Section(null) {
                     ActionRow(stringResource(R.string.log_out), destructive = true, onClick = onLogOut)
@@ -1429,7 +1448,10 @@ private fun YouTubeAccountSection(onSignIn: () -> Unit, onChannelChange: () -> U
                 label = stringResource(R.string.youtube_sign_out),
                 selected = false,
             ) {
-                scope.launch { app.youtubeBackend.logOut() }
+                scope.launch {
+                    app.youtubeBackend.logOut()
+                    onChannelChange()
+                }
             }
         }
     }

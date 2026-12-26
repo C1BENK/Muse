@@ -98,12 +98,6 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun LoginScreen(
-    /**
-     * The web sign-in, opened only when the phone cannot offer the system's
-     * Google sheet at all — no accounts on it, or no Play services to draw
-     * the picker. The fallback, not the way in.
-     */
-    onGoogleWebSignIn: () -> Unit,
     /** Guest, a finished Google sign-in, or a verified code: into the app. */
     onFinish: () -> Unit,
     onGoogleSignedIn: (String) -> Unit,
@@ -131,7 +125,7 @@ fun LoginScreen(
         val activity = context as? ComponentActivity
         if (googleBusy) return
         if (activity == null) {
-            onGoogleWebSignIn()
+            googleError = context.getString(R.string.login_google_error)
             return
         }
         googleBusy = true
@@ -147,10 +141,27 @@ fun LoginScreen(
                     .setServerClientId(activity.getString(R.string.default_web_client_id))
                     .setAutoSelectEnabled(false)
                     .build()
-                val response = CredentialManager.create(activity).getCredential(
-                    activity,
-                    GetCredentialRequest.Builder().addCredentialOption(option).build(),
-                )
+                val request = GetCredentialRequest.Builder()
+                    .addCredentialOption(option)
+                    .build()
+                val manager = CredentialManager.create(activity)
+                // A transient refusal from Play services once used to land
+                // the listener on the web sign-in page even though trying
+                // again worked. Ask the sheet once more before giving up,
+                // and never leave the login page for the web view on our own.
+                val response = try {
+                    manager.getCredential(activity, request)
+                } catch (e: GetCredentialCancellationException) {
+                    throw e
+                } catch (e: GetCredentialException) {
+                    android.util.Log.w(
+                        "MuseLogin",
+                        "google sign-in sheet refused once; trying again",
+                        e,
+                    )
+                    kotlinx.coroutines.delay(350)
+                    manager.getCredential(activity, request)
+                }
                 val googleCredential =
                     GoogleIdTokenCredential.createFrom(response.credential.data)
                 val idToken = googleCredential.idToken
@@ -181,6 +192,7 @@ fun LoginScreen(
                         t,
                     )
                 }
+                googleBusy = false
                 onFinish()
                 onGoogleSignedIn(googleCredential.id) //id contains email address
             } catch (e: GetCredentialCancellationException) {
@@ -189,20 +201,13 @@ fun LoginScreen(
                 // the bug this flow was rewritten around.
                 googleBusy = false
             } catch (e: GetCredentialException) {
-                // No accounts to pick, or no sheet to pick from: the system's
-                // account picker and the web sign-in behind it remain, password
-                // and all, as the one way left to a Google account. Said on the
-                // page too — a sheet that silently cannot be offered is exactly
-                // what reads as the app asking for a new account, which was the
-                // report this flow exists to answer.
-                googleBusy = false
                 android.util.Log.w(
                     "MuseLogin",
-                    "google sign-in sheet unavailable; falling back to the system account picker",
+                    "google sign-in sheet unavailable",
                     e,
                 )
-                googleError = context.getString(R.string.login_google_fallback)
-                onGoogleWebSignIn()
+                googleBusy = false
+                googleError = context.getString(R.string.login_google_error)
             } catch (e: Exception) {
                 googleBusy = false
                 googleError = context.getString(R.string.login_google_error)

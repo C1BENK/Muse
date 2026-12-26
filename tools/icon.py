@@ -22,6 +22,7 @@ SOURCE = "app/icon-src/icona.png"
 RES = "app/src/main/res"
 DOC_ICON = "docs/muse.png"
 FASTLANE_ICON = "fastlane/metadata/android/en-US/images/icon.png"
+IN_APP_ICON = f"{RES}/drawable-nodpi/ic_app_icon.png"
 
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
@@ -101,6 +102,11 @@ for density, density_scale in DENSITIES.items():
 for path in (DOC_ICON, FASTLANE_ICON):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     square_icon(art, SHOWCASE_SIZE, 0.0).save(path)
+
+# The mark inside the app itself: the same artwork the launcher shows, in
+# colour rather than the old monochrome wave.
+os.makedirs(os.path.dirname(IN_APP_ICON), exist_ok=True)
+square_icon(art, 512, 0.0).save(IN_APP_ICON)
 
 with open(f"{RES}/values/colors.xml", "w", encoding="utf-8") as file:
     file.write(colours_xml(plate))

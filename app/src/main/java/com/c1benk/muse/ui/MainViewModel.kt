@@ -2342,6 +2342,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun logOut() {
         loginJob?.cancel()
         SpotifyOAuth.cancelActiveAuthorization()
+        // The app account and the YouTube web session go too, not only the
+        // engine's tokens: otherwise Settings would still show the account
+        // that just logged out.
+        runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().signOut() }
+        runCatching { container.youtubeAccount.signOut() }
         container.tokenStore.clear()
         resetFollowedReleases()
         container.webApi.disconnect()
@@ -2364,11 +2369,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         librarySnapshotFile().delete()
         _playlist.value = PlaylistState()
         _feed.value = FeedState()
+        youtubeHomeJob?.cancel()
+        _youtubeHome.value = YouTubeHomeState()
+        sourceNewJob?.cancel()
+        sourceRadioJob?.cancel()
+        _sourceNew.value = SourceRowsState()
+        _sourceRadio.value = SourceRowsState()
         // Signed out of Spotify while playing from somewhere else leaves that
         // source exactly as usable as it was: its library is read again rather
         // than replaced with a screen asking to sign in to Spotify.
         if (container.activeBackend.id != BackendId.SPOTIFY) {
             refresh()
+            if (container.activeBackend.id == BackendId.YOUTUBE_MUSIC) {
+                loadYouTubeHome(force = true)
+            }
             return
         }
         _state.value = UiState.LoggedOut
