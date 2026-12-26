@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "1003402148123-f5pp3ovhhcu9ro5lmlv9dmdv5b4ou8iv.apps.googleusercontent.com",
+          "client_id": "1003402148123-gumdnukrg748tvdi2h4l0bjdv2fbdthf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.c1benk.muse",
-            "certificate_hash": "9b88a4b511e67e561ffe70a53c5b47ae131798d8"
+            "certificate_hash": "bacec2cc59c683af20ecd9b72000b320655617b0"
           }
         },
         {
