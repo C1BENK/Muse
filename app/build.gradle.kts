@@ -36,10 +36,9 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.c1benk.muse"
-    // 36 rather than 37: the 37 platforms publish under the minor-version
-    // scheme ("android-37.0"), which AGP 8.13's `compileSdk = 37` cannot ask
-    // for, and nothing in this app reads an API newer than 35 anyway.
-    compileSdk = 36
+    // 37, which the backdrop library requires; the platform installs under
+    // the minor-version package name "platforms;android-37.0".
+    compileSdk = 37
     ndkVersion = ndkVersionForCargo
 
     defaultConfig {

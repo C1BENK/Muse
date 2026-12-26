@@ -13,15 +13,16 @@ runs:
         distribution: temurin
         java-version: 21
 
-    # The versions app/build.gradle.kts asks for (compileSdk 36, build-tools
-    # 36.0.0, NDK 28.2.13676358, CMake 3.22.1). Licences are already accepted
-    # on GitHub's runners; `yes` is only there in case a new one appears, and
-    # is kept from failing the step when sdkmanager stops reading.
+    # The versions the Gradle files ask for (compileSdk 37, which the platform
+    # publishes as android-37.0; build-tools 36.0.0; NDK 28.2.13676358; CMake
+    # 3.22.1). Licences are already accepted on GitHub's runners; `yes` is only
+    # there in case a new one appears, and is kept from failing the step when
+    # sdkmanager stops reading.
     - name: Android SDK packages
       shell: bash
       run: |
         (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
-          "platforms;android-36" \
+          "platforms;android-37.0" \
           "build-tools;36.0.0" \
           "ndk;28.2.13676358" \
           "cmake;3.22.1" > /dev/null
