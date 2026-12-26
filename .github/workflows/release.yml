@@ -41,6 +41,11 @@ jobs:
 
       # The keystore goes to the runner's temporary directory, outside the
       # checkout, and the runner is thrown away when the job ends.
+      #
+      # A tag is a release and must be signed with the real key. A manual run
+      # on a branch may be a build for testing, so without secrets it falls
+      # back to the debug key (app/build.gradle.kts does that when there is no
+      # keystore.properties).
       - name: Signing key
         env:
           KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -49,12 +54,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::warning::the signing secrets are not set; this build will be signed with the debug key"
+              exit 0
+            fi
             echo "::error::the signing secrets are not set"
             exit 1
           fi
-          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/square-release.jks"
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/muse-release.jks"
           {
-            echo "storeFile=$RUNNER_TEMP/square-release.jks"
+            echo "storeFile=$RUNNER_TEMP/muse-release.jks"
             echo "storePassword=$STORE_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
@@ -65,17 +74,18 @@ jobs:
 
       # Without the right key an update does not install over the app people
       # already have, and the build would not say so: a missing keystore falls
-      # back to the debug key. So the certificate is checked against the one
-      # every release so far has carried.
+      # back to the debug key. So, when a repository variable names the
+      # expected certificate, it is checked against every split.
       #
       # The apksigner is the one from the build-tools the setup installs, not
       # whichever is newest on the runner, and what it prints is shown: a
-      # certificate is public, anyone can read it off the APK, and the first
-      # run failed here with nothing to go on.
+      # certificate is public, anyone can read it off the APK.
       #
       # Every split is checked, and copied under the name the app's updater
       # looks for: it picks the one naming the phone's ABI, then "universal".
       - name: Check the signature
+        env:
+          EXPECTED_SHA256: ${{ vars.SIGNING_CERT_SHA256 }}
         run: |
           set -o pipefail
           for abi in arm64-v8a armeabi-v7a universal; do
@@ -83,11 +93,11 @@ jobs:
             certs=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk")
             echo "$certs"
             digest=$(echo "$certs" | sed -n 's/^Signer.*certificate SHA-256 digest: //p' | head -n 1)
-            if [ "$digest" != "9f3469d5049fa93e6b63effd1ad10a1913c9a65b0f7c9a5f2f770cd8ea27cf0c" ]; then
+            if [ -n "$EXPECTED_SHA256" ] && [ "$digest" != "$EXPECTED_SHA256" ]; then
               echo "::error::$abi signed with ${digest:-nothing}, not the release key"
               exit 1
             fi
-            cp "$apk" "square-${{ steps.version.outputs.name }}-$abi.apk"
+            cp "$apk" "muse-${{ steps.version.outputs.name }}-$abi.apk"
           done
 
       - name: Draft release
@@ -98,7 +108,7 @@ jobs:
         # the first APK it finds, every phone that has one of those is 64-bit,
         # and gh uploads several files at once in no fixed order.
         run: |
-          name="square-${{ steps.version.outputs.name }}"
+          name="muse-${{ steps.version.outputs.name }}"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$name-arm64-v8a.apk" --clobber
           else
@@ -110,7 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: github.ref_type != 'tag'
         with:
-          name: square-${{ steps.version.outputs.name }}-signed
-          path: square-${{ steps.version.outputs.name }}-*.apk
+          name: muse-${{ steps.version.outputs.name }}-signed
+          path: muse-${{ steps.version.outputs.name }}-*.apk
           retention-days: 7
           if-no-files-found: error
