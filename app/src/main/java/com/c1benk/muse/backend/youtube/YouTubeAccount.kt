@@ -200,13 +200,11 @@ class YouTubeAccount(context: Context) {
         // session that Google still accepts must not be replaced by a guess
         // about a better one.
 
-        if (YouTube.visitorData.isNullOrBlank()) {
-            YouTube.visitorData()
-                .onSuccess { fresh ->
-                    prefs.edit().putString(KEY_VISITOR_DATA, fresh).apply()
-                    YouTube.visitorData = fresh
-                }
-        }
+        YouTube.visitorData()
+            .onSuccess { fresh -> 
+                prefs.edit().putString(KEY_VISITOR_DATA, fresh).apply()
+                YouTube.visitorData = fresh
+            }
 
         YouTube.accountInfo()
             .onSuccess { info ->
