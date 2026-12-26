@@ -318,20 +318,22 @@ fun SettingsScreen(
             val appUser = runCatching {
                 com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             }.getOrNull()
-            it.displayName?.takeIf(String::isNotBlank)
-            ?: it.email?.takeIf(String::isNotBlank)
-            ?: it.phoneNumber
+            val appName = appUser?.let {
+                it.displayName?.takeIf(String::isNotBlank)
+                    ?: it.email?.takeIf(String::isNotBlank)
+                    ?: it.phoneNumber
+            }
+            SettingsIndex(
+                name = if (signedOutOfYouTube) appName else ready?.displayName,
+                note = when {
+                    signedOutOfYouTube && appUser != null -> appUser.email.orEmpty()
+                    signedOutOfYouTube -> stringResource(R.string.youtube_sign_in)
+                    ready != null -> stringResource(R.string.playlist_count, ready.playlists.size)
+                    else -> stringResource(R.string.log_in_to_resume)
+                },
+                avatarUrl = if (signedOutOfYouTube) appUser?.photoUrl?.toString() else ready?.avatarUrl,
+            ) { goTo(it) }
         }
-        SettingsIndex(
-            name = if(signedOutOfYouTube) appName else ready?.displayName,
-            note = when {
-                signedOutOfYouTube && appUser != null -> appUser.email.orEmpty()
-                signOutOfYouTube -> stringResource(R.string.youtube_sign_in)
-                ready != null -> stringResource(R.string.playlist_count, ready,playlist.size)
-                else -> stringResource(R.string.log_in_to_resume)
-            },
-            avatarUrl = if (signOutOfYouTube) appUser?.photoUrl?.toString() else ready?.avatarUrl,
-        ) { goTo(it) }
 
         // Who this is, before anything that can be done about it. Nothing else
         // on the page is worth as much room: the picture and the name answer
