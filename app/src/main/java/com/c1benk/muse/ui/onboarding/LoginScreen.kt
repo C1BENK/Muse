@@ -1,38 +1,23 @@
 package com.c1benk.muse.ui.onboarding
 
 import android.app.Activity
+import android.content.Context
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,78 +26,140 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import com.adamglin.PhosphorIcons
-import com.adamglin.phosphoricons.Fill
-import com.adamglin.phosphoricons.Regular
-import com.adamglin.phosphoricons.fill.GoogleLogo
-import com.adamglin.phosphoricons.regular.ArrowLeft
-import com.adamglin.phosphoricons.regular.Phone
-import com.adamglin.phosphoricons.regular.UserCircle
+import com.c1benk.muse.R
+import com.c1benk.muse.data.LocalLibrary
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
-import com.c1benk.muse.R
-import com.c1benk.muse.data.AppLanguages
-import com.c1benk.muse.ui.components.AppGlyph
-import com.c1benk.muse.ui.components.FilterChip
-import com.c1benk.muse.ui.components.MuseWordmark
-import com.c1benk.muse.ui.glass.pressable
-import com.c1benk.muse.ui.theme.Ink
-import com.c1benk.muse.ui.theme.InkDim
-import com.c1benk.muse.ui.theme.pageGround
-import com.c1benk.muse.ui.theme.softShadow
-import com.c1benk.muse.BuildConfig
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 
 /**
- * The first screen a fresh install shows: the login page.
+ * The first screen a fresh install shows: the welcome pages, then the login
+ * page, following the Onboarding Muse design.
  *
  * Three ways in, and none of them is a wall. Google is the system's own
  * sign-in — the account-picker sheet Play services draws over the app, the
- * accounts already on the phone, and not a password typed into anything: the
- * phone authenticated the account when it was added, and Google confirms it
- * again through its own sheet. The phone number is an account for the app
- * itself, verified by a code Firebase texts. Guest is no account at all,
- * straight into the app.
- *
- * Drawn in the setup's ink on the page's ground, like the guide that used to
- * live here; see SetupPieces for why.
+ * accounts already on the phone, and not a password typed into anything. The
+ * phone number is an account for the app itself, verified by a code Firebase
+ * texts. Guest is no account at all, straight into the app.
  */
 @Composable
 fun LoginScreen(
-    /** Guest, a finished Google sign-in, or a verified code: into the app. */
+    /** Guest, a finished Google sign-in, a verified code, or email: into the app. */
     onFinish: () -> Unit,
     onGoogleSignedIn: (String) -> Unit,
-    /** The chosen language tag, empty for the phone's own. */
-    language: String,
-    onLanguage: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var step by remember { mutableIntStateOf(0) }
+    val intro = remember { context.getSharedPreferences("onboarding", Context.MODE_PRIVATE) }
+    // Sambutan hanya sekali; sesudah itu (misalnya habis keluar) langsung ke halaman masuk.
+    var step by remember { mutableIntStateOf(if (intro.getBoolean("intro_done", false)) 3 else 0) }
+    var picked by remember {
+        mutableStateOf(intro.getStringSet("genres", emptySet<String>()).orEmpty().toSet())
+    }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var register by remember { mutableStateOf(false) }
+    var emailBusy by remember { mutableStateOf(false) }
+    var emailMessage by remember { mutableStateOf<String?>(null) }
 
     // While the Google sheet is up: the button holds still, and a second tap
     // cannot put a second sheet over the first.
     var googleBusy by remember { mutableStateOf(false) }
     var googleError by remember { mutableStateOf<String?>(null) }
+
+    fun toSignIn() {
+        intro.edit().putBoolean("intro_done", true).apply()
+        step = 3
+    }
+
+    val audioPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { toSignIn() }
+
+    // Halaman ini selalu gelap, jadi ikon status bar harus terang.
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        val window = (context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, view) }
+        val wasLightStatus = bars?.isAppearanceLightStatusBars
+        val wasLightNav = bars?.isAppearanceLightNavigationBars
+        bars?.isAppearanceLightStatusBars = false
+        bars?.isAppearanceLightNavigationBars = false
+        onDispose {
+            if (wasLightStatus != null) bars?.isAppearanceLightStatusBars = wasLightStatus
+            if (wasLightNav != null) bars?.isAppearanceLightNavigationBars = wasLightNav
+        }
+    }
+
+    fun submitEmail() {
+        val address = email.trim()
+        if (address.isEmpty() || password.length < 8) {
+            emailMessage = "Isi email dan kata sandi minimal 8 karakter."
+            return
+        }
+        emailBusy = true
+        emailMessage = null
+        try {
+            val auth = FirebaseAuth.getInstance()
+            val task = if (register) {
+                auth.createUserWithEmailAndPassword(address, password)
+            } else {
+                auth.signInWithEmailAndPassword(address, password)
+            }
+            task.addOnCompleteListener {
+                emailBusy = false
+                if (it.isSuccessful) {
+                    onFinish()
+                } else {
+                    emailMessage = if (register) {
+                        "Gagal mendaftar. Email mungkin sudah dipakai."
+                    } else {
+                        "Gagal masuk. Periksa email dan kata sandi."
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            emailBusy = false
+            emailMessage = "Login email belum tersedia."
+        }
+    }
+
+    fun resetPassword() {
+        val address = email.trim()
+        if (address.isEmpty()) {
+            emailMessage = "Isi emailmu dulu."
+            return
+        }
+        try {
+            FirebaseAuth.getInstance().sendPasswordResetEmail(address).addOnCompleteListener {
+                emailMessage = if (it.isSuccessful) {
+                    "Cek emailmu untuk mengatur ulang kata sandi."
+                } else {
+                    "Email reset gagal dikirim."
+                }
+            }
+        } catch (t: Throwable) {
+            emailMessage = "Login email belum tersedia."
+        }
+    }
 
     /**
      * Google's own account picker, and nothing else between it and the app:
@@ -165,7 +212,7 @@ fun LoginScreen(
                 val googleCredential =
                     GoogleIdTokenCredential.createFrom(response.credential.data)
                 val idToken = googleCredential.idToken
-                    
+
                 // Google's own signed word that this is the account is the
                 // sign-in itself. The Firebase record of it is written when
                 // the console allows one — a project without the Google
@@ -215,240 +262,49 @@ fun LoginScreen(
         }
     }
 
-    SetupScaffold(
-        top = {
-            if (step > 0) {
-                RoundButton(PhosphorIcons.Regular.ArrowLeft, stringResource(R.string.back)) { step-- }
-            }
-        },
-    ) {
-        AnimatedContent(
-            targetState = step,
-            transitionSpec = {
-                val forward = targetState > initialState
-                val width = { w: Int -> if (forward) w / 5 else -w / 5 }
-                (slideInHorizontally(tween(260), width) + fadeIn(tween(200)))
-                    .togetherWith(
-                        slideOutHorizontally(tween(200)) { w -> -width(w) } +
-                            fadeOut(tween(140)),
-                    )
+    androidx.activity.compose.BackHandler(enabled = step == 1 || step == 2 || step == 4) {
+        step = if (step == 4) 3 else step - 1
+    }
+
+    when (step) {
+        0 -> WelcomePage(onNext = { step = 1 }, onSkip = { toSignIn() })
+        1 -> GenrePage(
+            picked = picked,
+            onToggle = { genre -> picked = if (genre in picked) picked - genre else picked + genre },
+            onNext = {
+                intro.edit().putStringSet("genres", picked).apply()
+                step = 2
             },
-            label = "login",
-            modifier = Modifier.fillMaxSize(),
-        ) { current ->
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = PAGE_MARGIN),
-            ) {
-                when (current) {
-                    0 -> Choose(
-                        onGoogleLogin = { signInWithGoogle() },
-                        googleBusy = googleBusy,
-                        googleError = googleError,
-                        onGuest = onFinish,
-                        onOtp = { step = 1 },
-                        language = language,
-                        onLanguage = onLanguage,
-                    )
-                    else -> OtpStep(onFinish)
-                }
-                Spacer(Modifier.height(28.dp))
-            }
-        }
-    }
-}
-
-/** The three ways in. */
-@Composable
-private fun Choose(
-    onGoogleLogin: () -> Unit,
-    googleBusy: Boolean,
-    googleError: String?,
-    onGuest: () -> Unit,
-    onOtp: () -> Unit,
-    language: String,
-    onLanguage: (String) -> Unit,
-) {
-    // The page's own front, centred: what the app is, said before it asks
-    // anything of whoever opened it. The mark was a bare glyph floating on
-    // the ground; on a card of its own, with a shadow under it, the page has
-    // a centre to arrive at instead of starting mid-question.
-    Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(30.dp))
-        Box(
-            Modifier
-                .size(94.dp)
-                .softShadow(RoundedCornerShape(30.dp), elevation = 12.dp)
-                .setupCard(RoundedCornerShape(30.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            AppGlyph(48.dp)
-        }
-        Spacer(Modifier.height(22.dp))
-        MuseWordmark(height = 30.dp)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            TAGLINE,
-            style = MaterialTheme.typography.bodyMedium,
-            fontStyle = FontStyle.Italic,
-            color = InkDim,
-            textAlign = TextAlign.Center,
+            onSkip = { toSignIn() },
         )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.login_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Prose,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 6.dp),
+        2 -> AudioPage(
+            onAllow = { audioPermission.launch(LocalLibrary.permission) },
+            onSkip = { toSignIn() },
         )
-    }
-
-    // Before anything is asked: someone who cannot read this page is exactly
-    // the person who needs the picker first.
-    LanguageChips(language, onLanguage)
-
-    Spacer(Modifier.height(28.dp))
-
-    LoginButton(
-        text = stringResource(R.string.login_google),
-        icon = PhosphorIcons.Fill.GoogleLogo,
-        filled = true,
-        onClick = onGoogleLogin,
-    )
-
-    // The moment between the sheet and the app: the account is being
-    // confirmed, and the page says so rather than looking like it ignored
-    // the tap that opened the sheet.
-    if (googleBusy) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(
-                strokeWidth = 2.dp,
-                color = Ink,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-    googleError?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
+        3 -> SignInPage(
+            register = register,
+            email = email,
+            onEmail = { email = it },
+            password = password,
+            onPassword = { password = it },
+            busy = emailBusy || googleBusy,
+            googleBusy = googleBusy,
+            message = googleError ?: emailMessage,
+            onSubmit = { submitEmail() },
+            onForgot = { resetPassword() },
+            onGoogle = { signInWithGoogle() },
+            onPhone = {
+                emailMessage = null
+                googleError = null
+                step = 4
+            },
+            onGuest = onFinish,
+            onSwitch = {
+                register = !register
+                emailMessage = null
+            },
         )
-    }
-
-    OrRow()
-
-    WayCard(
-        title = stringResource(R.string.login_guest),
-        detail = GUEST_DETAIL,
-        icon = PhosphorIcons.Regular.UserCircle,
-        onClick = onGuest,
-    )
-    Spacer(Modifier.height(10.dp))
-    WayCard(
-        title = stringResource(R.string.login_phone),
-        detail = PHONE_DETAIL,
-        icon = PhosphorIcons.Regular.Phone,
-        onClick = onOtp,
-    )
-
-    Spacer(Modifier.height(26.dp))
-    Text(
-        "Muse ${BuildConfig.VERSION_NAME} · oleh c1benk",
-        style = MaterialTheme.typography.labelMedium,
-        color = Ink.copy(alpha = 0.4f),
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
-/**
- * "atau": the one filled way above, the quieter ones below. A hairline either
- * side, as the page's cards draw their own edges.
- */
-@Composable
-private fun OrRow() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(Ink.copy(alpha = 0.08f)),
-        )
-        Text(
-            "atau",
-            style = MaterialTheme.typography.labelMedium,
-            color = InkDim,
-            modifier = Modifier.padding(horizontal = 14.dp),
-        )
-        Box(
-            Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(Ink.copy(alpha = 0.08f)),
-        )
-    }
-}
-
-/**
- * One of the quieter ways in, as a card that says what choosing it means:
- * the filled button above is the way most people come, and these two should
- * explain themselves rather than only be named.
- */
-@Composable
-private fun WayCard(
-    title: String,
-    detail: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier
-            .pressable(onClick, pressedScale = 0.98f)
-            .fillMaxWidth()
-            .setupCard(CircleShape)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = Ink, modifier = Modifier.size(22.dp))
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = 14.dp),
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = Ink,
-            )
-            Text(
-                detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = InkDim,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
+        else -> OtpPage(onBack = { step = 3 }, onFinish = onFinish)
     }
 }
 
@@ -460,7 +316,7 @@ private fun WayCard(
  * than left as a button that did nothing.
  */
 @Composable
-private fun OtpStep(onFinish: () -> Unit) {
+private fun OtpPage(onBack: () -> Unit, onFinish: () -> Unit) {
     val context = LocalContext.current
 
     var phone by remember { mutableStateOf("") }
@@ -543,166 +399,83 @@ private fun OtpStep(onFinish: () -> Unit) {
         signIn(PhoneAuthProvider.getCredential(id, code.trim()))
     }
 
-    StepHeader(stringResource(R.string.otp_title))
-    ProseText(stringResource(R.string.otp_subtitle))
-
-    if (sentTo == null) {
-        OutlinedTextField(
-            value = phone,
-            onValueChange = { phone = it },
-            label = { Text(stringResource(R.string.otp_phone_label)) },
-            placeholder = { Text(stringResource(R.string.otp_phone_placeholder)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Ink,
-                unfocusedTextColor = Ink,
-                focusedBorderColor = Ink,
-                unfocusedBorderColor = Ink.copy(alpha = 0.22f),
-                focusedLabelColor = Ink,
-                unfocusedLabelColor = InkDim,
-                cursorColor = Ink,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 18.dp),
-        )
-        PrimaryButton(
-            stringResource(R.string.otp_send_code),
-            onClick = { sendCode() },
-            enabled = phone.isNotBlank(),
-            modifier = Modifier.padding(top = 16.dp),
-        )
-    } else {
-        Text(
-            stringResource(R.string.otp_code_sent, sentTo.orEmpty()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = InkDim,
-            modifier = Modifier.padding(top = 18.dp),
-        )
-        OutlinedTextField(
-            value = code,
-            onValueChange = { code = it.filter(Char::isDigit).take(6) },
-            label = { Text(stringResource(R.string.otp_code_label)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Ink,
-                unfocusedTextColor = Ink,
-                focusedBorderColor = Ink,
-                unfocusedBorderColor = Ink.copy(alpha = 0.22f),
-                focusedLabelColor = Ink,
-                unfocusedLabelColor = InkDim,
-                cursorColor = Ink,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 14.dp),
-        )
-        PrimaryButton(
-            stringResource(R.string.otp_verify),
-            onClick = { verify() },
-            enabled = code.length >= 6,
-            modifier = Modifier.padding(top = 16.dp),
-        )
+    OnboardingPage(bottomPadding = 36.dp) {
         Row(
-            Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            Modifier
+                .fillMaxWidth()
+                .height(44.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            QuietButton(stringResource(R.string.otp_resend), { sendCode() })
-            QuietButton(stringResource(R.string.otp_change_number), {
-                sentTo = null
-                code = ""
-                error = null
-            })
+            OnboardingBackButton(onClick = onBack, contentDescription = stringResource(R.string.back))
         }
-    }
-
-    if (busy) {
-        CircularProgressIndicator(
-            strokeWidth = 2.dp,
-            color = Ink,
-            modifier = Modifier
-                .padding(top = 14.dp)
-                .size(20.dp),
-        )
-    }
-    error?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(top = 10.dp),
-        )
-    }
-}
-
-/**
- * One of the three ways in, as a row the guide's own cards are: the mark of
- * the account it makes, the name of the way, and nothing else. The Google one
- * is filled with the ink — it is the way most people come in, and the page
- * should say so at a glance.
- */
-@Composable
-private fun LoginButton(
-    text: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-) {
-    Row(
-        modifier
-            .pressable(onClick, pressedScale = 0.97f)
-            .fillMaxWidth()
-            .height(52.dp)
-            .then(if (filled) Modifier.background(Ink, CircleShape) else Modifier.setupCard(CircleShape))
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (filled) pageGround() else Ink,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (filled) pageGround() else Ink,
-            modifier = Modifier.padding(start = 14.dp),
-        )
-    }
-}
-
-/**
- * The languages, as a row of the app's own chips. Moved here from the guide
- * this page replaced: the first screen is still where a language somebody can
- * read has to be choosable.
- */
-@Composable
-private fun LanguageChips(language: String, onLanguage: (String) -> Unit) {
-    Row(
-        Modifier
-            .padding(top = 24.dp)
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        AppLanguages.forEach { (tag, name) ->
-            FilterChip(
-                label = name.ifEmpty { stringResource(R.string.system_language) },
-                selected = tag == language,
-                onClick = { onLanguage(tag) },
+        Spacer(Modifier.height(28.dp))
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            OnboardingHeading(
+                stringResource(R.string.otp_title),
+                stringResource(R.string.otp_subtitle),
+                detailBottom = 24.dp,
             )
+            if (sentTo == null) {
+                OnboardingField(
+                    label = stringResource(R.string.otp_phone_label),
+                    value = phone,
+                    hint = stringResource(R.string.otp_phone_placeholder),
+                    type = KeyboardType.Phone,
+                    onValue = { phone = it },
+                )
+                Spacer(Modifier.height(16.dp))
+                OnboardingPrimaryButton(
+                    stringResource(R.string.otp_send_code),
+                    onClick = { sendCode() },
+                    enabled = phone.isNotBlank() && !busy,
+                    busy = busy,
+                )
+            } else {
+                Text(
+                    stringResource(R.string.otp_code_sent, sentTo.orEmpty()),
+                    color = OnboardingBody,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+                OnboardingField(
+                    label = stringResource(R.string.otp_code_label),
+                    value = code,
+                    hint = "000000",
+                    type = KeyboardType.NumberPassword,
+                    onValue = { code = it.filter(Char::isDigit).take(6) },
+                )
+                Spacer(Modifier.height(16.dp))
+                OnboardingPrimaryButton(
+                    stringResource(R.string.otp_verify),
+                    onClick = { verify() },
+                    enabled = code.length >= 6 && !busy,
+                    busy = busy,
+                )
+                Row(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    OnboardingQuietButton(stringResource(R.string.otp_resend), { sendCode() })
+                    OnboardingQuietButton(stringResource(R.string.otp_change_number), {
+                        sentTo = null
+                        code = ""
+                        error = null
+                    })
+                }
+            }
+            error?.let {
+                Text(
+                    it,
+                    color = OnboardingError,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
         }
     }
 }
-
-/** The page's own line under its name: what the app is for, said quietly. */
-private const val TAGLINE = "Tempat pulang untuk setiap rasa yang tak sempat diucapkan."
-
-/** What each of the quieter ways in means, as the card under its name says. */
-private const val GUEST_DETAIL = "Langsung dengarkan musik, tanpa perlu akun"
-private const val PHONE_DETAIL = "Verifikasi lewat kode SMS"

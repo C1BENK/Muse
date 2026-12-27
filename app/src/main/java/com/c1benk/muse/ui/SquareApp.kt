@@ -4074,8 +4074,6 @@ fun SquareApp(
                         onGoogleSignedIn = { email ->
                             googleEmail = email
                         },
-                        language = language,
-                        onLanguage = setLanguage,
                     )
                 }
 

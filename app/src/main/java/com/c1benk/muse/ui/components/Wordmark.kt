@@ -88,14 +88,19 @@ fun AppLockup(
     /**
      * What to put the mark on, when it should sit on glass.
      *
-     * Null leaves it bare, which is what everywhere but the home header wants:
-     * a plate is a control, and a mark in the middle of a login page is not one.
+     * Null leaves it bare, which is what the home header wants: a mark on a
+     * plate came with a box edge around it, and the pure icon reads cleaner.
      */
     plate: com.c1benk.muse.ui.glass.backdrop.Backdrop? = null,
 ) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (plate == null) {
-            AppGlyph(iconSize)
+            Image(
+                painter = painterResource(R.drawable.ic_muse_mark),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(iconSize),
+            )
         } else {
             AppPlate(iconSize, plate)
         }
@@ -189,10 +194,10 @@ fun AppPlate(
 /**
  * The app's mark, as the launcher draws it.
  *
- * The same artwork rather than a monochrome redrawing: in the login card, the
- * splash and the home header it is the icon the user tapped to get here, so
- * the two stay recognisably one app. No tint over it: the artwork carries its
- * own colour and dark plate.
+ * The same artwork rather than a monochrome redrawing: in the login page and
+ * the splash it is the icon the user tapped to get here, so the two stay
+ * recognisably one app. No tint over it: the artwork carries its own colour
+ * and dark plate.
  */
 @Composable
 fun AppGlyph(size: Dp, modifier: Modifier = Modifier) {

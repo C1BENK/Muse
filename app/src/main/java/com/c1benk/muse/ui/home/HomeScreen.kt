@@ -732,12 +732,10 @@ private fun Header(
                 // collapses rather than leaving, because a bar with nothing in
                 // it says nothing about where you are.
                 AppLockup(
-                    // Larger than the bare mark was: the glass around it is
-                    // part of the shape now, and the drawing inside has to stay
-                    // the size it was to read at a glance.
+                    // The bare mark, with no plate or rim around it: only the
+                    // icon and the name, as the home header should read.
                     iconSize = 44.dp,
                     nameHeight = 22.dp,
-                    plate = backdrop,
                     modifier = Modifier
                         .padding(top = 4.dp)
                         .graphicsLayer {
