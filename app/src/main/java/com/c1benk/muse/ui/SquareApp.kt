@@ -1756,6 +1756,10 @@ fun SquareApp(
                             LaunchedEffect(Unit) {
                                 viewModel.loadBrowse()
                             }
+                            com.c1benk.muse.ui.onboarding.GenreSearch.open = {
+                                viewModel.onSearchQuery(it)
+                                navController.switchTab(Routes.SEARCH)
+                            }
                             HomeScreen(
                                 state = state,
                                 contentPadding = listPadding,

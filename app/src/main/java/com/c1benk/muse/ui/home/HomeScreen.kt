@@ -420,6 +420,7 @@ fun HomeScreen(
                 // sent, and the streak is what today did with it. Drawn only
                 // once there is a day to count; a card counting from zero at
                 // a stranger teaches them to look past cards.
+                item(key = "genres") { com.c1benk.muse.ui.onboarding.GenreRow() }
                 if (streakDays.isNotEmpty()) {
                     item(key = "streak") {
                         com.c1benk.muse.ui.components.StreakCard(
@@ -1387,6 +1388,7 @@ private fun YouTubeHome(
         // The run of days, first on this page for the same reason as on the
         // Spotify one: the streak belongs to the listener, not to either
         // source, and it is kept across both.
+        item(key = "genres") { com.c1benk.muse.ui.onboarding.GenreRow() }
         if (streakDays.isNotEmpty()) {
             item(key = "streak") {
                 com.c1benk.muse.ui.components.StreakCard(

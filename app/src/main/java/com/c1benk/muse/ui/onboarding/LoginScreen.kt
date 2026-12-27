@@ -206,8 +206,16 @@ fun LoginScreen(
                         "google sign-in sheet refused once; trying again",
                         e,
                     )
-                    kotlinx.coroutines.delay(350)
-                    manager.getCredential(activity, request)
+                    manager.getCredential(
+                        activity,
+                        GetCredentialRequest.Builder()
+                            .addCredentialOption(
+                                com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+                                    .Builder(activity.getString(R.string.default_web_client_id))
+                                    .build(),
+                            )
+                            .build(),
+                    )
                 }
                 val googleCredential =
                     GoogleIdTokenCredential.createFrom(response.credential.data)
@@ -254,10 +262,12 @@ fun LoginScreen(
                     e,
                 )
                 googleBusy = false
-                googleError = context.getString(R.string.login_google_error)
+                googleError = context.getString(R.string.login_google_error) +
+                    "\n(${e.javaClass.simpleName}: ${e.message})"
             } catch (e: Exception) {
                 googleBusy = false
-                googleError = context.getString(R.string.login_google_error)
+                googleError = context.getString(R.string.login_google_error) +
+                    "\n(${e.javaClass.simpleName}: ${e.message})"
             }
         }
     }

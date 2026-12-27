@@ -393,7 +393,7 @@ fun GenrePage(
     Spacer(Modifier.height(28.dp))
     OnboardingHeading(
         "Kamu suka dengar apa?",
-        "Pilih minimal 3 genre. Bisa diubah kapan saja di pengaturan.",
+        "Pilih minimal 3 genre. Bisa diubah kapan saja di Home.",
     )
     Column(
         Modifier

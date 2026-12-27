@@ -59,3 +59,8 @@
 # Preserve readable line numbers and stack traces in release builds
 -renamesourcefileattribute SourceFile
 -keepattributes SourceFile,LineNumberTable
+
+# Credential Manager dicari lewat refleksi; tanpa ini login Google gagal di build rilis.
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
