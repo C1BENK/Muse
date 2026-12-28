@@ -117,12 +117,26 @@ object YouTubePlayerFactory {
                         }
                         if (!walled) signWallHits = 0
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
-                            android.widget.Toast.makeText(
-                                host.context,
-                                host.context.getString(message),
-                                android.widget.Toast.LENGTH_LONG,
-                            ).show()
+                        //ambil penyebab asli di balik refused 
+                        val detail = causes.firstOrNull { it is SignedInStreams.Refused }?.cause?.message
+
+                        //toast hanya muat 2 baris, jadi detailnya di salin di clipboard
+                        if (detail != null) {
+                            val clipboard = host.context.getSystemService(
+                                android.content.ClipboardManager::class.java,
+                            )
+                            clipboard.setPrimaryClip(
+                                android.content.ClipData.newPlainText("error Muse", detail),
+                            )
                         }
+
+                        android.widget.Toast.makeText(
+                            host.context,
+                            host.context.getString(message),
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                        
+                       }
                         if (exo.hasNextMediaItem()) {
                             exo.seekToNextMediaItem()
                             exo.prepare()

@@ -151,16 +151,18 @@ object SignedInStreams {
         }
         if (tv != null) refusals += "TV: ${tvStatus?.status} ${tvStatus?.reason.orEmpty()}"
         for (client in CLIENTS) {
-            val response = runBlocking {
+            val result = runBlocking {
                 YouTube.player(videoId, client = client, signatureTimestamp = timestamp)
-            }.getOrNull()
+            }
+            val response = result.getOrNull()
             val status = response?.playabilityStatus
             if (response != null && status?.status == "OK" && response.streamingData != null) {
                 workingName = client.clientName
                 if (refusals.isNotEmpty()) android.util.Log.i(TAG, "$videoId refused first: ${refusals.joinToString(" / ")}")
                 return response
             }
-            refusals += "${client.clientName}: ${status?.status} ${status?.reason.orEmpty()}"
+            val alasan = result.exceptionOrNull()?.message ?: "${status?.status} ${status?.reason.orEmpty()}"
+            refusals += "${client.clientName}: $alasan"
         }
         android.util.Log.w(TAG, "$videoId refused: ${refusals.joinToString(" / ")}")
         // Said as a sign-in to do only when there is none to do: an account
