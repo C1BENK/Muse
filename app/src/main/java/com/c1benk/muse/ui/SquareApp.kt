@@ -2866,19 +2866,9 @@ fun SquareApp(
                         // Tapping the search tab grows it into the field, and
                         // the tabs fold away behind it. Tapping it again puts
                         // the field away and leaves the results; see searchOpen.
-                        searchMode = searching && searchOpen,
-                        searchBarContent = if (searching && searchOpen) {
-                            { fieldModifier ->
-                                BarSearchField(
-                                    query = search.query,
-                                    onQuery = viewModel::onSearchQuery,
-                                    modifier = fieldModifier,
-                                    ink = barInk,
-                                )
-                            }
-                        } else {
-                            null
-                        },
+                       searchMode = false,
+                       searchBarContent = null,
+                
                         tabsFillWidth = true,
                         inlineAccessory = accessory,
                         expandedAccessory = accessory,

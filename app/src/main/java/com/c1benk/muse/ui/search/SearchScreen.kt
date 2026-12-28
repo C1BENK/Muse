@@ -57,6 +57,15 @@ import com.adamglin.phosphoricons.Regular
 import com.adamglin.phosphoricons.bold.MagnifyingGlass
 import com.adamglin.phosphoricons.bold.X
 import com.adamglin.phosphoricons.regular.DotsThree
+import androidx.compose.foundation.layout.Column 
+import androidx.compose.foundation.layout.fillMaxWidth 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape 
+import androidx.compose.material3.OutlinedTextField 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton 
+import androidx.compose.ui.res.stringResource 
+import androidx.compose.ui.unit.dp
 
 /** Which kind of result the page is showing. */
 private enum class Kind(@StringRes val label: Int) {
@@ -141,11 +150,26 @@ fun SearchScreen(
         if (nearEnd && !state.loading && !state.loadingMore && !state.exhausted) onLoadMore()
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = contentPadding,
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        //diam di atas tidakk ikut ter scroll
+        TopSearchField(
+            query = state.query,
+            onQuery = onQuery,
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 8.dp,
+                bottom = 8.dp,
+            )
+        )
+
+        LazyColumn(
+            Modifier.weight(1f),    //daftar mengisi sisa layar
+            state = listState,
+            //jarak di atas sudah di pakai kolom pencarian
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        ) {
+        
         // No field here: it is in the bar, where the search button grows into
         // it. A page that answers a query by drawing a second box asks which of
         // the two is listening.
@@ -391,9 +415,9 @@ fun SearchScreen(
                 item(contentType = "tail") { Box(Modifier.height(24.dp)) }
             }
         }
+        }
     }
 }
-
 /** The same chips the home page filters with; see the note there. */
 @Composable
 private fun KindRow(
@@ -616,3 +640,25 @@ private const val TOP_RESULTS = 8
 
 /** How many rows from the end the next page is asked for. */
 private const val LOAD_AHEAD = 6
+
+@Composable 
+private fun TopSearchField(
+    query: String,         //teks yang sedang di cari 
+    onQuery: (String) -> Unit, //di panggil setiap teks berubah
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        shape = RoundedCornerShape(50),
+        placeholder = { Text(stringResource(R.string.search_placeholder)) },
+        trailingIcon = {
+            //tombol hapus hanya akan muncul jika ada teks 
+            if (query.isNotEmpty()) {
+                TextButton(onClick = { onQuery("") }) { Text("X") }
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
+}
