@@ -421,6 +421,7 @@ fun HomeScreen(
                 // once there is a day to count; a card counting from zero at
                 // a stranger teaches them to look past cards.
                 item(key = "genres") { com.c1benk.muse.ui.onboarding.GenreRow() }
+                item(key = "natal") { com.c1benk.muse.ui.theme.NatalBanner() }
                 if (streakDays.isNotEmpty()) {
                     item(key = "streak") {
                         com.c1benk.muse.ui.components.StreakCard(
@@ -1400,6 +1401,7 @@ private fun YouTubeHome(
         // Spotify one: the streak belongs to the listener, not to either
         // source, and it is kept across both.
         item(key = "genres") { com.c1benk.muse.ui.onboarding.GenreRow() }
+        item(key = "natal") { com.c1benk.muse.ui.theme.NatalBanner() }
         if (streakDays.isNotEmpty()) {
             item(key = "streak") {
                 com.c1benk.muse.ui.components.StreakCard(
