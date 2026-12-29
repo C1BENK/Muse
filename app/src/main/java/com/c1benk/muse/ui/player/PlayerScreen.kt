@@ -2378,25 +2378,28 @@ private fun Cover(
                 scaleY = playingScale
             },
     ) {
-        Crossfade(
-            targetState = state.artworkUrl to state.title,
-            animationSpec = tween(320),
-            label = "art",
-        ) { (url, title) ->
-            Artwork(
-                url = url,
-                title = title,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .sharedArtwork(sharedScope, animatedScope)
-                    .softShadow(
-                        RoundedCornerShape(26.dp),
-                        elevation = (10 + 30 * playingLift).dp,
-                        ambient = 0.10f + 0.10f * playingLift,
-                        spot = 0.20f + 0.25f * playingLift,
-                    ),
-                corner = 26.dp,
-            )
+        Box(Modifier.fillMaxSize()) {
+            Crossfade(
+                targetState = state.artworkUrl to state.title,
+                animationSpec = tween(320),
+                label = "art",
+            ) { (url, title) ->
+                Artwork(
+                    url = url,
+                    title = title,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .sharedArtwork(sharedScope, animatedScope)
+                        .softShadow(
+                            RoundedCornerShape(26.dp),
+                            elevation = (10 + 30 * playingLift).dp,
+                            ambient = 0.10f + 0.10f * playingLift,
+                            spot = 0.20f + 0.25f * playingLift,
+                        ),
+                    corner = 26.dp,
+                )
+            }
+            com.c1benk.muse.ui.theme.ThemeCoverOrnament(Modifier.fillMaxSize())
         }
     }
 }

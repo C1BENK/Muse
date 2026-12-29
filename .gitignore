@@ -22,6 +22,9 @@ app/.cxx/
 *.keystore
 keystore.properties
 
+# Theme manifest signing key; see theme-tools/README.md.
+theme-tools/keys/
+
 # IDE
 .idea/
 *.iml

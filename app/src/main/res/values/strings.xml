@@ -746,4 +746,21 @@
     <string name="podcasts">Podcasts</string>
     <string name="new_episodes">New episodes from your podcasts</string>
     <string name="podcast_count">%1$d podcasts</string>
+    <string name="seasonal_theme_title">Seasonal theme</string>
+    <string name="seasonal_theme_enable">Seasonal theme</string>
+    <string name="seasonal_theme_active">Active</string>
+    <string name="seasonal_theme_none">None</string>
+    <string name="seasonal_theme_previewing">Preview</string>
+    <string name="seasonal_theme_open">Preview or refresh theme</string>
+    <string name="seasonal_theme_dialog_title">Theme preview</string>
+    <string name="seasonal_theme_dialog_help">Paste a draft payload URL to preview it live, or check the published signed manifest.</string>
+    <string name="seasonal_theme_url">Theme URL</string>
+    <string name="seasonal_theme_load_preview">Load preview</string>
+    <string name="seasonal_theme_stop_preview">Stop preview</string>
+    <string name="seasonal_theme_check_update">Check update</string>
+    <string name="seasonal_theme_loading">Loading…</string>
+    <string name="seasonal_theme_preview_loaded">Preview loaded</string>
+    <string name="seasonal_theme_update_checked">Theme updated</string>
+    <string name="seasonal_theme_preview_stopped">Preview stopped</string>
+    <string name="seasonal_theme_failed">Failed: %1$s</string>
 </resources>

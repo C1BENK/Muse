@@ -71,8 +71,23 @@ fun SquareTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val app = remember(context) {
+        context.applicationContext as? com.c1benk.muse.SquareApplication
+    }
+    val seasonalTheme by remember(app) {
+        app?.themeController?.activeTheme
+            ?: kotlinx.coroutines.flow.MutableStateFlow<com.c1benk.muse.theming.ThemeSpec?>(null)
+    }.collectAsState()
+
+    // A published theme replaces only the interactive accent; the artwork seed
+    // still drives the page and player backdrop.
+    val seasonalAccent = seasonalTheme?.let { spec ->
+        parseHexColor(if (darkTheme) spec.accentDark else spec.accentLight ?: spec.accentDark)
+    }
     val base = seed ?: DefaultAccent
-    val accent = if (darkTheme) base.liftFor(DarkBase) else base.deepenFor(LightBase)
+    val accent = seasonalAccent
+        ?: if (darkTheme) base.liftFor(DarkBase) else base.deepenFor(LightBase)
 
     // Animated so a track change slides the accent across instead of snapping,
     // which otherwise reads as a glitch when artwork loads a beat late.
@@ -143,9 +158,11 @@ fun SquareTheme(
         }
     }
 
-    CompositionLocalProvider(LocalLightTheme provides !darkTheme) {
+    CompositionLocalProvider(
+        LocalLightTheme provides !darkTheme,
+        LocalMuseTheme provides seasonalTheme,
+    ) {
         // The listener's choice of face; see PreferencesStore.systemFont.
-        val context = androidx.compose.ui.platform.LocalContext.current
         val systemFont by remember(context) {
             (context.applicationContext as? com.c1benk.muse.SquareApplication)?.preferences?.systemFont
                 ?: kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -208,6 +225,11 @@ val InkDim: Color
  * out.
  */
 private val DefaultAccent = Color(0xFF7C5CE6)
+
+/** Parses `#RRGGBB` or `#AARRGGBB` from a theme manifest. */
+private fun parseHexColor(hex: String): Color? = runCatching {
+    Color(android.graphics.Color.parseColor(hex))
+}.getOrNull()
 
 /** Brighten until the colour reads against a near-black background. */
 private fun Color.liftFor(background: Color): Color {

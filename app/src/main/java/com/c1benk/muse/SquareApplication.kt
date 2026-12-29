@@ -301,6 +301,11 @@ class SquareApplication : Application(), ImageLoaderFactory {
         com.c1benk.muse.update.Updater(this)
     }
 
+    /** Seasonal accent, ornaments and launch popup; see [com.c1benk.muse.theming.ThemeController]. */
+    val themeController: com.c1benk.muse.theming.ThemeController by lazy {
+        com.c1benk.muse.theming.ThemeController(this, sharedHttpClient)
+    }
+
     /** The user's saved speed / pitch / reverb combinations. */
     val effectPresets: EffectPresetStore by lazy { EffectPresetStore(this) }
 

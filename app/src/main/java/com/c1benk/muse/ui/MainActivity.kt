@@ -121,7 +121,9 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // Every time the app comes to the front, and hourly while it stays there.
                 while (true) {
-                    (application as com.c1benk.muse.SquareApplication).updater.check()
+                    val app = application as com.c1benk.muse.SquareApplication
+                    app.themeController.refresh()
+                    app.updater.check()
                     kotlinx.coroutines.delay(60 * 60 * 1000L)
                 }
             }
@@ -145,6 +147,7 @@ class MainActivity : ComponentActivity() {
                         link = link,
                     )
                     com.c1benk.muse.update.ForcedUpdateGate()
+                    com.c1benk.muse.ui.components.ThemePopupHost(ready = splashDone)
                     AnimatedVisibility(
                         visible = !splashDone,
                         exit = fadeOut(tween(450)),

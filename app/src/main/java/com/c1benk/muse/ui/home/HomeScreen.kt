@@ -732,12 +732,8 @@ private fun Header(
                 // reading at a glance; it shrinks a little as the header
                 // collapses rather than leaving, because a bar with nothing in
                 // it says nothing about where you are.
-                AppLockup(
-                    // The bare mark, with no plate or rim around it: only the
-                    // icon and the name, as the home header should read.
-                    iconSize = 44.dp,
-                    nameHeight = 22.dp,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .padding(top = 4.dp)
                         .graphicsLayer {
                             val scale = 1f - 0.22f * collapse()
@@ -745,7 +741,22 @@ private fun Header(
                             scaleY = scale
                             transformOrigin = TransformOrigin(0f, 0.5f)
                         },
-                )
+                ) {
+                    AppLockup(
+                        // The bare mark, with no plate or rim around it: only the
+                        // icon and the name, as the home header should read.
+                        iconSize = 44.dp,
+                        nameHeight = 22.dp,
+                    )
+                    if (com.c1benk.muse.ui.theme.LocalMuseTheme.current?.effects?.snowPile == true) {
+                        com.c1benk.muse.ui.theme.InteractiveSnowPile(
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .offset(x = 38.dp, y = (-14).dp)
+                                .size(width = 70.dp, height = 32.dp),
+                        )
+                    }
+                }
             }
 
             // Falls back to the generated cover keyed on the name, which is what

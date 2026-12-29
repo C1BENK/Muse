@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "version": 1,
+  "theme": {
+    "id": "natal-2026",
+    "name": "Natal",
+    "accentDark": "#E5484D",
+    "accentLight": "#B4232A",
+    "ornaments": [
+      {
+        "slot": "background",
+        "url": "https://cdn.jsdelivr.net/gh/C1BENK/muse-themes@main/assets/natal/snow-overlay.webp",
+        "opacity": 0.35,
+        "fit": "crop"
+      },
+      {
+        "slot": "header",
+        "url": "https://cdn.jsdelivr.net/gh/C1BENK/muse-themes@main/assets/natal/header-ribbon.webp",
+        "opacity": 1.0,
+        "aspectRatio": 3.4
+      },
+      {
+        "slot": "cover",
+        "url": "https://cdn.jsdelivr.net/gh/C1BENK/muse-themes@main/assets/natal/cover-frame.webp",
+        "opacity": 0.9,
+        "fit": "fit"
+      }
+    ],
+    "effects": {
+      "snowfall": {
+        "flakes": 42,
+        "speed": 1.0,
+        "opacity": 0.68,
+        "wind": 0.35
+      },
+      "snowPile": true
+    }
+  },
+  "popup": {
+    "id": "natal-2026-launch",
+    "title": "Tema Natal sudah hadir!",
+    "body": "Coba nuansa baru Muse dengan aksen dan ornamen Natal.",
+    "imageUrl": "https://cdn.jsdelivr.net/gh/C1BENK/muse-themes@main/assets/natal/popup.webp",
+    "buttonText": "Lihat tema",
+    "buttonUrl": "https://github.com/C1BENK/muse-themes",
+    "enabled": true
+  }
+}

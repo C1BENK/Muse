@@ -1704,6 +1704,9 @@ fun SquareApp(
                         // thumbnail, which is what made them look like a
                         // different app's screens.
                         AppBackdrop()
+                        com.c1benk.muse.ui.theme.ThemeBackgroundOrnament(Modifier.fillMaxSize())
+                        com.c1benk.muse.ui.theme.ThemeSnowfall(Modifier.fillMaxSize())
+                        com.c1benk.muse.ui.theme.ThemeHeaderOrnament(Modifier.align(Alignment.TopCenter))
                     }
 
                     Box(

@@ -733,6 +733,10 @@ fun SettingsScreen(
             }
         }
 
+        if (shown == SettingsPage.App && "appearance" in openGroups) groupItem("seasonal-theme", Group.APPEARANCE) {
+            SeasonalThemeSection(backdrop)
+        }
+
         if (shown == SettingsPage.App && "appearance" in openGroups) groupEnd(Group.APPEARANCE)
 
         if (shown == SettingsPage.App) groupHeading(Group.SYSTEM, open = "system" in openGroups) { toggleGroup("system") }
@@ -2024,7 +2028,7 @@ private fun DownloadsSection(backdrop: Backdrop) {
 }
 
 @Composable
-private fun DownloadSwitch(
+internal fun DownloadSwitch(
     label: String,
     checked: Boolean,
     backdrop: Backdrop,
@@ -2047,7 +2051,7 @@ private fun DownloadSwitch(
 }
 
 @Composable
-private fun Section(title: String?, content: @Composable () -> Unit) {
+internal fun Section(title: String?, content: @Composable () -> Unit) {
     // Under a group of the same name, said once, by the group.
     val group = LocalGroupTitle.current
     Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
@@ -2218,7 +2222,7 @@ private fun LazyListScope.groupItem(key: String, group: Group, content: @Composa
     }
 
 @Composable
-private fun InfoRow(label: String, value: String, icon: ImageVector? = null) {
+internal fun InfoRow(label: String, value: String, icon: ImageVector? = null) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -2290,7 +2294,7 @@ private fun ReportRows(name: String?, onSave: (java.io.File) -> Unit) {
 }
 
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     label: String,
     destructive: Boolean,
     icon: ImageVector? = null,
@@ -2363,7 +2367,7 @@ private fun ChoiceRow(
 }
 
 @Composable
-private fun RowDivider() {
+internal fun RowDivider() {
     Box(
         Modifier
             .fillMaxWidth()

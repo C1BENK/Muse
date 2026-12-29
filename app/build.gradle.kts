@@ -46,8 +46,8 @@ android {
         // cpal's Android host is AAudio, which the ndk crate gates at API 26.
         minSdk = 26
         targetSdk = 35
-        versionCode = 66
-        versionName = "2.9.4"
+        versionCode = 67
+        versionName = "2.9.5"
         buildConfigField("boolean", "VERBOSE_LOG", "false")
 
         // Bungee only for the ABIs that ship; see the splits below.
