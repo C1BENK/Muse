@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -117,12 +118,8 @@ fun ThemeSnowfall(modifier: Modifier = Modifier) {
 }
 
 /**
- * A small frosted snow mound for the Home header.
- *
- * It sits over the app lockup without changing its layout: tap for a puff of
- * snow, drag it sideways and it springs back, with a little squash on each
- * touch. Kept in cool translucent whites so it reads as part of the glass
- * material rather than as a sticker.
+ * Orang-orangan salju kecil di header Beranda: ketuk supaya kepala dan topinya
+ * melompat, geser ke samping lalu ia memantul kembali.
  */
 @Composable
 fun InteractiveSnowPile(modifier: Modifier = Modifier) {
@@ -203,7 +200,7 @@ fun InteractiveSnowPile(modifier: Modifier = Modifier) {
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
-                        val limit = size.width * 0.16f
+                        val limit = size.width * 0.35f
                         scope.launch {
                             drag.snapTo((drag.value + dragAmount.x).coerceIn(-limit, limit))
                         }
@@ -245,85 +242,103 @@ fun InteractiveSnowPile(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         val squash = bump.value
-        val scaleX = 1f + squash * 0.10f
-        val scaleY = 1f - squash * 0.16f
-        val baseY = h * 0.88f + h * 0.025f * squash
+        val baseY = h * 0.96f
         val cx = w * 0.5f + drag.value
-        val half = w * 0.48f * scaleX
-        val moundHeight = h * 0.72f * scaleY
+        val ink = Color(0xFF1B2530)
+        val red = Color(0xFFD7263D)
 
-        fun fx(t: Float): Float = cx + (t - 0.5f) * 2f * half
-        fun fy(t: Float): Float = baseY - (1f - t) * moundHeight
-
-        // Soft contact shadow on the glass; kept faint so it does not smudge.
-        drawOval(
-            color = Color.Black.copy(alpha = if (light) 0.06f else 0.16f),
-            topLeft = Offset(cx - half * 0.88f, baseY - h * 0.02f),
-            size = Size(half * 1.76f, h * 0.16f),
-        )
-
-        val mound = Path().apply {
-            moveTo(fx(0.02f), baseY)
-            cubicTo(fx(0.02f), fy(0.62f), fx(0.16f), fy(0.14f), fx(0.34f), fy(0.20f))
-            cubicTo(fx(0.42f), fy(-0.12f), fx(0.68f), fy(-0.12f), fx(0.74f), fy(0.26f))
-            cubicTo(fx(0.88f), fy(0.12f), fx(0.98f), fy(0.52f), fx(0.98f), baseY)
-            quadraticTo(cx, baseY + h * 0.07f, fx(0.02f), baseY)
-            close()
+        fun ball(x: Float, y: Float, r: Float) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(snowWhite, snowShade),
+                    center = Offset(x - r * 0.35f, y - r * 0.4f),
+                    radius = r * 1.8f,
+                ),
+                radius = r,
+                center = Offset(x, y),
+            )
+            drawCircle(snowShade, r, Offset(x, y), style = Stroke(1.dp.toPx()))
         }
 
-        // Frosted fill: bright on top, cool shade at the base. Kept translucent
-        // so the glass and the wordmark underneath still show through.
-        drawPath(
-            path = mound,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    snowWhite.copy(alpha = if (light) 0.96f else 0.80f),
-                    snowShade.copy(alpha = if (light) 0.90f else 0.58f),
-                ),
-                startY = baseY - moundHeight,
-                endY = baseY,
-            ),
-        )
-        // A glassy highlight across the top contour.
-        drawPath(
-            path = mound,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (light) 0.52f else 0.44f),
-                    Color.Transparent,
-                ),
-                startY = baseY - moundHeight,
-                endY = baseY - moundHeight * 0.25f,
-            ),
-        )
-        // Rim light, the same trick the round glass buttons use.
-        drawPath(
-            path = mound,
-            color = snowShade.copy(alpha = if (light) 0.78f else 0.52f),
-            style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
-        )
-        drawPath(
-            path = mound,
-            color = Color.White.copy(alpha = if (light) 0.86f else 0.72f),
-            style = Stroke(width = 0.7.dp.toPx(), cap = StrokeCap.Round),
+        drawOval(
+            color = Color.Black.copy(alpha = if (light) 0.10f else 0.25f),
+            topLeft = Offset(cx - w * 0.34f, baseY - h * 0.04f),
+            size = Size(w * 0.68f, h * 0.08f),
         )
 
-        // Tiny glints that make the mound read as snow rather than a white blob.
-        drawCircle(
-            color = Color.White.copy(alpha = 0.85f),
-            radius = 1.15.dp.toPx(),
-            center = Offset(fx(0.33f), fy(0.56f)),
+        // Badan gepeng sedikit saat disentuh.
+        val bodyR = h * 0.25f
+        val bodyY = baseY - bodyR * (1f - squash * 0.12f)
+        // Tangan ranting, terangkat saat disentuh.
+        for (side in listOf(-1f, 1f)) {
+            val start = Offset(cx + side * bodyR * 0.7f, bodyY - bodyR * 0.35f)
+            val end = Offset(cx + side * bodyR * 1.75f, bodyY - bodyR * (0.7f + squash * 0.8f))
+            drawLine(Color(0xFF7A4A24), start, end, 2.dp.toPx(), StrokeCap.Round)
+            drawLine(
+                Color(0xFF7A4A24),
+                Offset((start.x + end.x * 2f) / 3f, (start.y + end.y * 2f) / 3f),
+                Offset(end.x - side * bodyR * 0.05f, end.y - bodyR * 0.35f),
+                1.4.dp.toPx(),
+                StrokeCap.Round,
+            )
+        }
+        ball(cx, bodyY, bodyR)
+        for (i in 0..1) {
+            drawCircle(ink, 1.4.dp.toPx(), Offset(cx, bodyY - bodyR * (0.2f - i * 0.45f)))
+        }
+
+        // Kepala melompat saat diketuk dan tertinggal saat digeser.
+        val headR = h * 0.18f
+        val headX = cx - drag.value * 0.35f
+        val headY = bodyY - bodyR - headR * 0.7f - squash * h * 0.08f
+        ball(headX, headY, headR)
+
+        // Syal
+        drawRoundRect(
+            red,
+            Offset(headX - headR * 0.95f, headY + headR * 0.62f),
+            Size(headR * 1.9f, headR * 0.42f),
+            CornerRadius(headR * 0.2f),
         )
-        drawCircle(
-            color = Color.White.copy(alpha = if (light) 0.9f else 0.7f),
-            radius = 0.85.dp.toPx(),
-            center = Offset(fx(0.63f), fy(0.36f)),
+        drawRoundRect(
+            red,
+            Offset(headX + headR * 0.3f, headY + headR * 0.8f),
+            Size(headR * 0.38f, headR * (0.85f + squash * 0.3f)),
+            CornerRadius(headR * 0.15f),
         )
-        drawCircle(
-            color = snowShade.copy(alpha = 0.65f),
-            radius = 0.9.dp.toPx(),
-            center = Offset(fx(0.80f), fy(0.70f)),
+
+        // Mata dan hidung wortel
+        for (side in listOf(-1f, 1f)) {
+            drawCircle(ink, 1.5.dp.toPx(), Offset(headX + side * headR * 0.36f, headY - headR * 0.18f))
+        }
+        drawPath(
+            Path().apply {
+                moveTo(headX, headY)
+                lineTo(headX + headR * 0.95f, headY + headR * 0.18f)
+                lineTo(headX, headY + headR * 0.3f)
+                close()
+            },
+            Color(0xFFF28C28),
         )
+
+        // Topi Santa, ikut terlempar lebih tinggi dari kepala.
+        val hatY = headY - headR * 0.72f - squash * h * 0.07f
+        drawPath(
+            Path().apply {
+                moveTo(headX - headR * 0.8f, hatY)
+                quadraticTo(headX - headR * 0.2f, hatY - headR * 1.5f, headX + headR * 1.15f, hatY - headR * 0.55f)
+                lineTo(headX + headR * 0.8f, hatY)
+                close()
+            },
+            red,
+        )
+        drawRoundRect(
+            Color.White,
+            Offset(headX - headR * 0.9f, hatY - headR * 0.12f),
+            Size(headR * 1.8f, headR * 0.32f),
+            CornerRadius(headR * 0.16f),
+        )
+        drawCircle(Color.White, headR * 0.24f, Offset(headX + headR * 1.15f, hatY - headR * 0.55f))
 
         // Falling puffs from touches and drags.
         puffs.forEach { puff ->
